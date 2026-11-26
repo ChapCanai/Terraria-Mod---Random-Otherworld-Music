@@ -1,1 +1,2 @@
-Randomly change between normal and otherworld music, with custom percent chance on biome change, and random time interval trigger
+Randomly change between normal and otherworld music, with custom percent chance on biome change, and random time interval trigger.
+

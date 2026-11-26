@@ -6,20 +6,51 @@ namespace RandomOtherworldMusic.Common
 {
     public class MusicPlayer : ModPlayer
     {
-        string prevBiome = "idk";
-
-        double intervalTimer;
-        bool intervalStarted = false;
-
         public override void PostUpdate()
         {
             if (Player.whoAmI != Main.myPlayer) return; // only affect local player
-
-            CheckBiomeChange();
-            CheckRandomInterval();
+            RunSlowUpdate();
+            RunRandomUpdate();
         }
 
-        private string GetBiomeSignature()
+        // =======================================================================================
+
+        int slowUpdateTickTimer = 0;
+        const int slowUpdateTicks = 30; // 60 ticks = 1 second
+
+        void RunSlowUpdate()
+        {
+            slowUpdateTickTimer++;
+            if (slowUpdateTickTimer < slowUpdateTicks) return;
+            OnSlowUpdate();
+            slowUpdateTickTimer = 0;
+        }
+
+        void OnSlowUpdate()
+        {
+            CheckBiomeChange();
+        }
+
+        // =======================================================================================
+
+        string prevBiome = "idk";
+
+        void CheckBiomeChange()
+        {
+            var config = Config.Instance;
+            if (config == null) return;
+            if (!config.OnBiomeChange) return;
+
+            var curBiome = GetBiomeSignature();
+
+            if (prevBiome != curBiome)
+            {
+                OnBiomeChange();
+                prevBiome = curBiome;
+            }
+        }
+
+        string GetBiomeSignature()
         {
             string vanilla = string.Join(",",
                 Player.ZoneForest,
@@ -48,32 +79,12 @@ namespace RandomOtherworldMusic.Common
             return vanilla + "|" + modded;
         }
 
-        void CheckBiomeChange()
-        {
-            var config = Config.Instance;
-            if (config == null) return;
-            if (!config.OnBiomeChange) return;
-
-            var curBiome = GetBiomeSignature();
-
-            if (prevBiome != curBiome)
-            {
-                OnBiomeChange();
-                prevBiome = curBiome;
-            }
-        }
+        // =======================================================================================
 
         void OnBiomeChange()
         {
             TryEnableOtherworldMusic();
-            ResetIntervalTimer();
-        }
-
-        bool Gamble(int percent)
-        {
-            if (percent <= 0) return false;
-            if (percent >= 100) return true;
-            return Main.rand.Next(100) < percent;
+            RestartRandomUpdate();
         }
 
         void TryEnableOtherworldMusic()
@@ -83,50 +94,59 @@ namespace RandomOtherworldMusic.Common
             Main.swapMusic = Gamble(config.OnBiomeChangeChance);
         }
 
-        int GetRandomRange(int min, int max)
+        bool Gamble(int percent)
         {
-            if (min > max) (min, max) = (max, min);
-            return Main.rand.Next(min, max + 1);
+            if (percent <= 0) return false;
+            if (percent >= 100) return true;
+            return Main.rand.Next(100) < percent;
         }
 
-        void ResetIntervalTimer()
+        // =======================================================================================
+
+        int randomUpdateTickTimer;
+        bool randomUpdateStarted = false;
+
+        void RestartRandomUpdate()
         {
             var config = Config.Instance;
             if (config == null) return;
 
-            int min = config.MinIntervalSeconds;
-            int max = config.MaxIntervalSeconds;
-            intervalTimer = GetRandomRange(min, max);
+            int min_ticks = config.MinIntervalSeconds * 60;
+            int max_ticks = config.MaxIntervalSeconds * 60;
+            randomUpdateTickTimer = GetRandomRange(min_ticks, max_ticks);
         }
 
-        void CheckRandomInterval()
+        int GetRandomRange(int min, int max)
+        {
+            if (min > max) (min, max) = (max, min); // swap
+            return Main.rand.Next(min, max + 1);
+        }
+
+        void RunRandomUpdate()
         {
             var config = Config.Instance;
             if (config == null) return;
 
             if (!config.OnRandomInterval)
             {
-                intervalStarted = false;
+                randomUpdateStarted = false;
                 return;
             }
 
-            if (!intervalStarted)
+            if (!randomUpdateStarted)
             {
-                ResetIntervalTimer();
-                intervalStarted = true;
+                RestartRandomUpdate();
+                randomUpdateStarted = true;
                 return;
             }
 
-            intervalTimer -= Main.gameTimeCache.ElapsedGameTime.TotalSeconds;
-
-            if (intervalTimer <= 0)
-            {
-                OnRandomInterval();
-                ResetIntervalTimer();
-            }
+            randomUpdateTickTimer--;
+            if (randomUpdateTickTimer > 0) return;
+            OnRandomUpdate();
+            RestartRandomUpdate();
         }
 
-        void OnRandomInterval()
+        void OnRandomUpdate()
         {
             Main.swapMusic = !Main.swapMusic;
         }
