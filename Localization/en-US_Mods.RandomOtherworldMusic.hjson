@@ -1,0 +1,32 @@
+Configs: {
+	Config: {
+		DisplayName: Config
+
+		OnBiomeChange: {
+			Header: Biome Change
+			Label: On Biome Change
+			Tooltip: Can switch to Otherworld Music when biome changes?
+		}
+
+		OnBiomeChangeChance: {
+			Label: On Biome Change Chance
+			Tooltip: Percent chance for Otherworld Music when biome changes
+		}
+
+		OnRandomInterval: {
+			Header: Random Interval
+			Label: On Random Interval
+			Tooltip: Can toggle Otherworld Music after a while?
+		}
+
+		MinIntervalSeconds: {
+			Label: Min Interval Seconds
+			Tooltip: Minimum seconds before toggling Otherworld Music
+		}
+
+		MaxIntervalSeconds: {
+			Label: Max Interval Seconds
+			Tooltip: Maximum seconds before toggling Otherworld Music
+		}
+	}
+}
